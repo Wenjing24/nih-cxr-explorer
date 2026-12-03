@@ -1,0 +1,4 @@
+# Python dependencies for preprocess/preprocess.py (tested with Python 3.8.18).
+# Only needed to regenerate public/data/images.json and tests/reference.json.
+pandas==1.5.0
+numpy==1.22.4

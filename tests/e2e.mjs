@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 
-const ROUTES = ['overview', 'complexity', 'cooccurrence', 'demographics', 'images-per-patient', 'view-position'];
+const ROUTES = ['overview', 'complexity', 'cooccurrence', 'view-position'];
 const shots = new URL('./screenshots/', import.meta.url).pathname;
 mkdirSync(shots, { recursive: true });
 
@@ -83,11 +83,21 @@ try {
   const tipText = (await page.locator('.tooltip').innerText().catch(() => '')).replace(/\s+/g, ' ');
   check('hovering an UpSet column shows a tooltip', /exactly this combination/.test(tipText), tipText);
   await page.mouse.click(cb.x + cb.width / 2, cb.y + cb.height / 2);
-  const detail = (await page.locator('[data-testid=combo-detail]').innerText().catch(() => '')).replace(/\s+/g, ' ');
-  check('clicking a column pins its details', (await page.locator('.upset-col.pinned').count()) === 1 && /Infiltration only.*9,547 images/.test(detail), detail.slice(0, 80));
-  // click a set name -> conditional panel
+  const condTxt = async () => (await page.locator('[data-testid=conditional]').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  const detail = await condTxt();
+  check('UpSet shows a click hint', /Click a column/.test(await page.getByTestId('upset-tip').innerText()));
+  check('clicking a column pins it and drives the conditional panel', (await page.locator('.upset-col.pinned').count()) === 1 && /Given Infiltration, how often/.test(detail) && /9,547 of them with exactly/.test(detail), detail.slice(0, 160));
+  const dotColors = await page.evaluate(() => {
+    const rowFill = new Map([...document.querySelectorAll('.upset-set circle')].map((c) => [c.getAttribute('cy'), c.getAttribute('fill')]));
+    const on = [...document.querySelectorAll('.upset-dot.on')];
+    return { n: on.length, ok: on.every((c) => getComputedStyle(c).fill === getComputedStyle(document.querySelector(`.upset-set circle[cy="${c.getAttribute('cy')}"]`)).fill), colours: new Set(rowFill.values()).size };
+  });
+  check('filled UpSet dots take their finding’s colour', dotColors.n > 0 && dotColors.ok && dotColors.colours === 14, JSON.stringify(dotColors));
+  check('conditional lists all other 13 findings', (await page.locator('.cond-bars li').count()) === 13);
+  check('expected-if-independent tick drawn on every column', (await page.locator('.upset-exp').count()) === 15 && /Expected if independent/.test(tipText), tipText);
+  // click a set name -> conditional panel (single finding)
   await page.locator('.upset-set', { hasText: 'Effusion' }).click();
-  check('clicking a finding name updates the conditional panel', /Given Effusion/.test(await page.locator('[data-testid=conditional]').innerText()));
+  check('clicking a finding name updates the conditional panel', /Given Effusion,/.test(await condTxt()) && (await page.locator('.upset-col.pinned').count()) === 0);
   await page.screenshot({ path: `${shots}interaction-upset.png`, fullPage: true });
 
   // patient unit
@@ -104,28 +114,18 @@ try {
   const summary = await page.locator('.filter-summary').innerText();
   check('filter summary F/AP/20–39 = 4,850 images (pandas)', summary.includes('4,850'), summary.replace(/\s+/g, ' '));
 
-  // independent filters: other task pages keep their own defaults
-  for (const [label, route] of [['Findings by age', 'demographics'], ['Images per patient', 'images-per-patient']]) {
-    await page.locator('.tabs a', { hasText: label }).click();
-    await page.waitForSelector('.page h2');
-    const sel = await page.locator('.finding-list label.on').count();
-    const fem = await page.getByRole('radio', { name: 'Female' }).getAttribute('aria-checked');
-    const age = await page.locator('.age-row input').nth(0).inputValue();
-    check(`${route} has its own independent filters`, sel === 2 && fem === 'false' && age === '0', `sel=${sel} female=${fem} ageMin=${age}`);
-  }
-  await page.getByRole('radio', { name: 'Male', exact: true }).click();
+  // tabs 4 and 5 were removed; old links fall back to the overview
+  check('only 4 tabs (age/gender and images-per-patient tabs removed)', (await page.locator('.tabs a').count()) === 4);
+  await page.locator('.tabs a', { hasText: 'Overview' }).click();
+  await page.waitForSelector('.page h2');
   await page.locator('.tabs a', { hasText: 'Finding co-occurrence' }).click();
   await page.waitForSelector('.upset svg');
   {
     const fem = await page.getByRole('radio', { name: 'Female' }).getAttribute('aria-checked');
     const age = await page.locator('.age-row input').nth(0).inputValue();
     const sel = await page.locator('.finding-list label.on').count();
-    check('co-occurrence filters kept after visiting other pages', fem === 'true' && age === '20' && sel === 14, `female=${fem} age=${age} sel=${sel}`);
+    check('co-occurrence filters kept after visiting another page', fem === 'true' && age === '20' && sel === 14, `female=${fem} age=${age} sel=${sel}`);
   }
-  await page.locator('.tabs a', { hasText: 'Images per patient' }).click();
-  await page.waitForSelector('.page h2');
-  check('images-per-patient kept its own Male filter', (await page.getByRole('radio', { name: 'Male', exact: true }).getAttribute('aria-checked')) === 'true');
-
   // view position page: no filters at all
   await page.locator('.tabs a', { hasText: 'View position' }).click();
   await page.waitForSelector('.page h2');
@@ -174,20 +174,6 @@ try {
   await page.waitForTimeout(80);
   check('magnifier hides away from the small points', (await page.locator('.magnifier').count()) === 0);
 
-  // demographics: toggles + tooltip
-  await page.goto(`${base}#/demographics?f=Effusion`);
-  await page.waitForSelector('.panel svg');
-  await page.getByRole('radio', { name: '5 y' }).click();
-  await page.getByRole('radio', { name: 'Count' }).click();
-  const box = await page.locator('.panel svg').first().boundingBox();
-  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.5);
-  await page.waitForTimeout(100);
-  const tipText2 = (await page.locator('.tooltip').innerText().catch(() => '')).replace(/\s+/g, ' ');
-  check('demographics hover shows male & female values', /Male/.test(tipText2) && /Female/.test(tipText2), tipText2);
-  await page.getByRole('button', { name: 'Select all 14' }).click();
-  await page.waitForTimeout(200);
-  check('demographics: all 14 findings -> 14 panels', (await page.locator('.panel').count()) === 14);
-
   // view position: all findings + sort
   await page.goto(`${base}#/view-position`);
   await page.waitForSelector('.page h2');
@@ -195,12 +181,23 @@ try {
   const first = await page.locator('.row-label').first().textContent();
   check('A–Z sort', first.includes('Atelectasis'), first);
 
-  // images per patient: toggle count
-  await page.goto(`${base}#/images-per-patient?f=Hernia,Pneumonia`);
-  await page.waitForSelector('.panel svg');
-  check('IPP: reference + 2 finding panels', (await page.locator('.panel').count()) === 3);
-  await page.getByRole('radio', { name: '# patients' }).click();
-  check('IPP: count mode y label', await page.getByText('# patients', { exact: true }).first().isVisible());
+  // complexity: images per patient vs findings
+  await page.goto(`${base}#/complexity`);
+  await page.waitForSelector('.trend-panel svg');
+  check('scatter plot removed', (await page.locator('.patient-scatter').count()) === 0);
+  const ippR = await page.evaluate(() => {
+    const card = [...document.querySelectorAll('.card')].find((c) => c.textContent.includes('Images per patient by age'));
+    const r = [...card.querySelectorAll('circle.dot')].map((c) => +c.getAttribute('r'));
+    return { min: Math.min(...r), max: Math.max(...r), keys: card.querySelectorAll('.size-key circle').length };
+  });
+  check('images-per-patient-by-age: dot size scales with patients, with a size key', ippR.max >= 10 && ippR.min <= 2 && ippR.keys === 3, JSON.stringify(ippR));
+  check('trend panels: one per finding (14)', (await page.locator('.trend-panel').count()) === 14);
+  const firstPanel = await page.locator('.trend-panel').first().innerText();
+  check('biggest rise first: Pneumothorax ×26 (share of images)', /Pneumothorax/.test(firstPanel) && /×26/.test(firstPanel), firstPanel.replace(/\s+/g, ' '));
+  const effBar = page.locator('.trend-panel[data-finding=Effusion] rect.bar').nth(4);
+  check('Effusion 20+ images: 18.9% of images (pandas)', /18\.9% of images/.test(await effBar.getAttribute('aria-label')), await effBar.getAttribute('aria-label'));
+  await page.getByRole('radiogroup', { name: 'Share of' }).getByRole('radio', { name: 'Patients' }).click();
+  check('Effusion 20+ images: 85.6% of patients (pandas)', /85\.6% of patients/.test(await effBar.getAttribute('aria-label')), await effBar.getAttribute('aria-label'));
 
   // keyboard: tab into a bar shows tooltip
   await page.goto(`${base}#/overview`);
@@ -212,7 +209,7 @@ try {
   // ------------------------------------------------------------ mobile interactions
   const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
   const mp = await mctx.newPage();
-  await mp.goto(`${base}#/images-per-patient?f=Hernia`);
+  await mp.goto(`${base}#/cooccurrence?f=Hernia`);
   await mp.waitForSelector('.page h2');
   await mp.waitForTimeout(400);
   const navOk = await mp.evaluate(() => {
@@ -224,6 +221,10 @@ try {
   await mp.getByRole('button', { name: 'Edit filters' }).click();
   await mp.locator('.finding-list label', { hasText: 'Edema' }).click();
   check('mobile: filter panel opens and selection works', (await mp.locator('.finding-list label.on').count()) === 2);
+  await mp.goto(`${base}#/complexity`);
+  await mp.waitForSelector('.trend-panel svg');
+  const ippFit = await mp.evaluate(() => [...document.querySelectorAll('.trend-panel svg')].every((e) => e.getBoundingClientRect().right <= window.innerWidth));
+  check('mobile: trend panels fit the screen', ippFit);
   await mp.goto(`${base}#/cooccurrence?f=${'Infiltration,Effusion,Atelectasis,Nodule,Mass,Pneumothorax,Consolidation,Pleural_Thickening,Cardiomegaly,Emphysema,Edema,Fibrosis,Pneumonia,Hernia'}`);
   await mp.waitForSelector('.upset svg');
   await mp.waitForTimeout(300);

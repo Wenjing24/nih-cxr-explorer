@@ -2714,6 +2714,398 @@
    }
   }
  },
+ "findingsByImageCount": [
+  {
+   "patients": 17503,
+   "images": 17503,
+   "patientsWith": {
+    "Infiltration": 1896,
+    "Effusion": 529,
+    "Atelectasis": 781,
+    "Nodule": 800,
+    "Mass": 501,
+    "Pneumothorax": 59,
+    "Consolidation": 192,
+    "Pleural_Thickening": 382,
+    "Cardiomegaly": 442,
+    "Emphysema": 119,
+    "Edema": 28,
+    "Fibrosis": 304,
+    "Pneumonia": 79,
+    "Hernia": 35
+   },
+   "imagesWith": {
+    "Infiltration": 1896,
+    "Effusion": 529,
+    "Atelectasis": 781,
+    "Nodule": 800,
+    "Mass": 501,
+    "Pneumothorax": 59,
+    "Consolidation": 192,
+    "Pleural_Thickening": 382,
+    "Cardiomegaly": 442,
+    "Emphysema": 119,
+    "Edema": 28,
+    "Fibrosis": 304,
+    "Pneumonia": 79,
+    "Hernia": 35
+   },
+   "patientsAny": 4715,
+   "imagesAny": 4715
+  },
+  {
+   "patients": 6213,
+   "images": 14526,
+   "patientsWith": {
+    "Infiltration": 1635,
+    "Effusion": 694,
+    "Atelectasis": 869,
+    "Nodule": 603,
+    "Mass": 443,
+    "Pneumothorax": 168,
+    "Consolidation": 211,
+    "Pleural_Thickening": 323,
+    "Cardiomegaly": 284,
+    "Emphysema": 135,
+    "Edema": 81,
+    "Fibrosis": 246,
+    "Pneumonia": 120,
+    "Hernia": 34
+   },
+   "imagesWith": {
+    "Infiltration": 1904,
+    "Effusion": 882,
+    "Atelectasis": 1069,
+    "Nodule": 730,
+    "Mass": 603,
+    "Pneumothorax": 203,
+    "Consolidation": 238,
+    "Pleural_Thickening": 365,
+    "Cardiomegaly": 348,
+    "Emphysema": 153,
+    "Edema": 92,
+    "Fibrosis": 285,
+    "Pneumonia": 125,
+    "Hernia": 48
+   },
+   "patientsAny": 3422,
+   "imagesAny": 5044
+  },
+  {
+   "patients": 4544,
+   "images": 26423,
+   "patientsWith": {
+    "Infiltration": 2352,
+    "Effusion": 1338,
+    "Atelectasis": 1554,
+    "Nodule": 948,
+    "Mass": 739,
+    "Pneumothorax": 437,
+    "Consolidation": 596,
+    "Pleural_Thickening": 501,
+    "Cardiomegaly": 345,
+    "Emphysema": 285,
+    "Edema": 282,
+    "Fibrosis": 328,
+    "Pneumonia": 258,
+    "Hernia": 39
+   },
+   "imagesWith": {
+    "Infiltration": 3899,
+    "Effusion": 2606,
+    "Atelectasis": 2802,
+    "Nodule": 1634,
+    "Mass": 1526,
+    "Pneumothorax": 844,
+    "Consolidation": 816,
+    "Pleural_Thickening": 719,
+    "Cardiomegaly": 516,
+    "Emphysema": 480,
+    "Edema": 410,
+    "Fibrosis": 446,
+    "Pneumonia": 291,
+    "Hernia": 85
+   },
+   "patientsAny": 3775,
+   "imagesAny": 11275
+  },
+  {
+   "patients": 1668,
+   "images": 21921,
+   "patientsWith": {
+    "Infiltration": 1306,
+    "Effusion": 963,
+    "Atelectasis": 1043,
+    "Nodule": 556,
+    "Mass": 474,
+    "Pneumothorax": 446,
+    "Consolidation": 553,
+    "Pleural_Thickening": 405,
+    "Cardiomegaly": 234,
+    "Emphysema": 259,
+    "Edema": 289,
+    "Fibrosis": 188,
+    "Pneumonia": 221,
+    "Hernia": 13
+   },
+   "imagesWith": {
+    "Infiltration": 3751,
+    "Effusion": 3290,
+    "Atelectasis": 3006,
+    "Nodule": 1387,
+    "Mass": 1313,
+    "Pneumothorax": 1441,
+    "Consolidation": 1013,
+    "Pleural_Thickening": 731,
+    "Cardiomegaly": 461,
+    "Emphysema": 621,
+    "Edema": 542,
+    "Fibrosis": 287,
+    "Pneumonia": 271,
+    "Hernia": 27
+   },
+   "patientsAny": 1613,
+   "imagesAny": 11219
+  },
+  {
+   "patients": 877,
+   "images": 31747,
+   "patientsWith": {
+    "Infiltration": 846,
+    "Effusion": 751,
+    "Atelectasis": 734,
+    "Nodule": 487,
+    "Mass": 411,
+    "Pneumothorax": 377,
+    "Consolidation": 598,
+    "Pleural_Thickening": 395,
+    "Cardiomegaly": 261,
+    "Emphysema": 248,
+    "Edema": 393,
+    "Fibrosis": 194,
+    "Pneumonia": 330,
+    "Hernia": 13
+   },
+   "imagesWith": {
+    "Infiltration": 8444,
+    "Effusion": 6010,
+    "Atelectasis": 3901,
+    "Nodule": 1780,
+    "Mass": 1839,
+    "Pneumothorax": 2755,
+    "Consolidation": 2408,
+    "Pleural_Thickening": 1188,
+    "Cardiomegaly": 1009,
+    "Emphysema": 1143,
+    "Edema": 1231,
+    "Fibrosis": 364,
+    "Pneumonia": 665,
+    "Hernia": 32
+   },
+   "patientsAny": 877,
+   "imagesAny": 19506
+  }
+ ],
+ "conditional": {
+  "Infiltration+Atelectasis": {
+   "images": {
+    "denominator": 112120,
+    "base": 3264,
+    "both": {
+     "Effusion": 1239,
+     "Nodule": 168,
+     "Mass": 239,
+     "Pneumothorax": 215,
+     "Consolidation": 314,
+     "Pleural_Thickening": 173,
+     "Cardiomegaly": 138,
+     "Emphysema": 124,
+     "Edema": 103,
+     "Fibrosis": 46,
+     "Pneumonia": 84,
+     "Hernia": 5
+    },
+    "overall": {
+     "Effusion": 13317,
+     "Nodule": 6331,
+     "Mass": 5782,
+     "Pneumothorax": 5302,
+     "Consolidation": 4667,
+     "Pleural_Thickening": 3385,
+     "Cardiomegaly": 2776,
+     "Emphysema": 2516,
+     "Edema": 2303,
+     "Fibrosis": 1686,
+     "Pneumonia": 1431,
+     "Hernia": 227
+    }
+   },
+   "patients": {
+    "denominator": 30805,
+    "base": 2967,
+    "both": {
+     "Effusion": 1934,
+     "Nodule": 973,
+     "Mass": 847,
+     "Pneumothorax": 690,
+     "Consolidation": 1168,
+     "Pleural_Thickening": 760,
+     "Cardiomegaly": 494,
+     "Emphysema": 440,
+     "Edema": 605,
+     "Fibrosis": 375,
+     "Pneumonia": 544,
+     "Hernia": 33
+    },
+    "overall": {
+     "Effusion": 4275,
+     "Nodule": 3394,
+     "Mass": 2568,
+     "Pneumothorax": 1487,
+     "Consolidation": 2150,
+     "Pleural_Thickening": 2006,
+     "Cardiomegaly": 1566,
+     "Emphysema": 1046,
+     "Edema": 1073,
+     "Fibrosis": 1260,
+     "Pneumonia": 1008,
+     "Hernia": 134
+    }
+   }
+  },
+  "Effusion+Infiltration+Atelectasis": {
+   "images": {
+    "denominator": 112120,
+    "base": 1239,
+    "both": {
+     "Nodule": 72,
+     "Mass": 112,
+     "Pneumothorax": 76,
+     "Consolidation": 164,
+     "Pleural_Thickening": 89,
+     "Cardiomegaly": 100,
+     "Emphysema": 31,
+     "Edema": 47,
+     "Fibrosis": 11,
+     "Pneumonia": 28,
+     "Hernia": 2
+    },
+    "overall": {
+     "Nodule": 6331,
+     "Mass": 5782,
+     "Pneumothorax": 5302,
+     "Consolidation": 4667,
+     "Pleural_Thickening": 3385,
+     "Cardiomegaly": 2776,
+     "Emphysema": 2516,
+     "Edema": 2303,
+     "Fibrosis": 1686,
+     "Pneumonia": 1431,
+     "Hernia": 227
+    }
+   },
+   "patients": {
+    "denominator": 30805,
+    "base": 1934,
+    "both": {
+     "Nodule": 726,
+     "Mass": 684,
+     "Pneumothorax": 574,
+     "Consolidation": 984,
+     "Pleural_Thickening": 641,
+     "Cardiomegaly": 421,
+     "Emphysema": 362,
+     "Edema": 519,
+     "Fibrosis": 267,
+     "Pneumonia": 426,
+     "Hernia": 25
+    },
+    "overall": {
+     "Nodule": 3394,
+     "Mass": 2568,
+     "Pneumothorax": 1487,
+     "Consolidation": 2150,
+     "Pleural_Thickening": 2006,
+     "Cardiomegaly": 1566,
+     "Emphysema": 1046,
+     "Edema": 1073,
+     "Fibrosis": 1260,
+     "Pneumonia": 1008,
+     "Hernia": 134
+    }
+   }
+  },
+  "Hernia": {
+   "images": {
+    "denominator": 112120,
+    "base": 227,
+    "both": {
+     "Infiltration": 33,
+     "Effusion": 21,
+     "Atelectasis": 40,
+     "Nodule": 10,
+     "Mass": 25,
+     "Pneumothorax": 9,
+     "Consolidation": 4,
+     "Pleural_Thickening": 8,
+     "Cardiomegaly": 7,
+     "Emphysema": 4,
+     "Edema": 3,
+     "Fibrosis": 8,
+     "Pneumonia": 3
+    },
+    "overall": {
+     "Infiltration": 19894,
+     "Effusion": 13317,
+     "Atelectasis": 11559,
+     "Nodule": 6331,
+     "Mass": 5782,
+     "Pneumothorax": 5302,
+     "Consolidation": 4667,
+     "Pleural_Thickening": 3385,
+     "Cardiomegaly": 2776,
+     "Emphysema": 2516,
+     "Edema": 2303,
+     "Fibrosis": 1686,
+     "Pneumonia": 1431
+    }
+   },
+   "patients": {
+    "denominator": 30805,
+    "base": 134,
+    "both": {
+     "Infiltration": 57,
+     "Effusion": 41,
+     "Atelectasis": 52,
+     "Nodule": 24,
+     "Mass": 33,
+     "Pneumothorax": 15,
+     "Consolidation": 24,
+     "Pleural_Thickening": 16,
+     "Cardiomegaly": 11,
+     "Emphysema": 13,
+     "Edema": 10,
+     "Fibrosis": 17,
+     "Pneumonia": 10
+    },
+    "overall": {
+     "Infiltration": 8035,
+     "Effusion": 4275,
+     "Atelectasis": 4981,
+     "Nodule": 3394,
+     "Mass": 2568,
+     "Pneumothorax": 1487,
+     "Consolidation": 2150,
+     "Pleural_Thickening": 2006,
+     "Cardiomegaly": 1566,
+     "Emphysema": 1046,
+     "Edema": 1073,
+     "Fibrosis": 1260,
+     "Pneumonia": 1008
+    }
+   }
+  }
+ },
  "prevalenceEffusionImages": {
   "M": {
    "0": {

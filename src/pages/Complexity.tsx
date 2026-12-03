@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import * as d3 from 'd3';
 import type { Dataset } from '../lib/data';
-import { complexityByAge, complexityByView, imagesPerPatientByAge, meanFindingsByAge, MAX_COMPLEXITY_BUCKET } from '../lib/compute';
+import { complexityByAge, complexityByView, findingsByImageCount, imagesPerPatientByAge, meanFindingsByAge, MAX_COMPLEXITY_BUCKET, type IppGroupRow } from '../lib/compute';
+import { prettyFinding } from '../lib/data';
 import { Axis, AxisLabel, Card, fmt, Legend, Note, pct, Segmented, useTipHandlers, useWidth } from '../components/chart';
-import { COMPLEXITY_COLORS, markerPath, VIEW_COLORS, VIEW_SHAPES } from '../theme';
+import { COMPLEXITY_COLORS, findingColor, markerPath, VIEW_COLORS, VIEW_SHAPES } from '../theme';
 
 const M = { top: 18, right: 18, bottom: 46, left: 62 };
 const H = 280;
@@ -13,6 +14,7 @@ export function ComplexityPage({ ds }: { ds: Dataset }) {
   const byAge = useMemo(() => complexityByAge(ds), [ds]);
   const meanByAge = useMemo(() => meanFindingsByAge(ds), [ds]);
   const ippByAge = useMemo(() => imagesPerPatientByAge(ds), [ds]);
+  const byIpp = useMemo(() => findingsByImageCount(ds), [ds]);
   const totPA = d3.sum(byView.PA);
   const totAP = d3.sum(byView.AP);
   const multi = (arr: number[]) => d3.sum(arr.slice(2)) / d3.sum(arr);
@@ -24,7 +26,8 @@ export function ComplexityPage({ ds }: { ds: Dataset }) {
           <h2>Variables vs. label complexity</h2>
           <p className="lede">
             <b>Label complexity</b> = number of the 14 findings recorded on an image (0 = “No Finding”). How does it vary with view position,
-            age and imaging frequency? Hover any mark for exact counts.
+            age and imaging frequency? The last chart asks how the number of images a patient has relates to their findings. Hover any mark
+            for exact counts.
           </p>
         </div>
         <span className="scope-pill">Full dataset · filters not applied</span>
@@ -50,10 +53,23 @@ export function ComplexityPage({ ds }: { ds: Dataset }) {
           <MeanByAge rows={meanByAge} />
         </Card>
 
-        <Card title="Images per patient by age" subtitle="Unit: patients, by age at first image. y = mean images per patient; colour = mean findings per image.">
+        <Card title="Images per patient by age" subtitle="Unit: patients, by age at first image. y = mean images per patient; colour = mean findings per image; dot area ∝ number of patients (faded: fewer than 10).">
           <IppByAge rows={ippByAge} />
         </Card>
       </div>
+
+      <h3 className="section-title">How does the number of images a patient has relate to their findings?</h3>
+      <Card
+        title="Does the share of each finding rise with the number of images?"
+        subtitle={
+          <>
+            One panel per finding; patients grouped by number of images. Each panel has its own y-axis so rare findings stay readable. Sorted
+            by how much the share rises from 1 image to 20+ images.
+          </>
+        }
+      >
+        <FindingTrends rows={byIpp} findings={ds.findings} />
+      </Card>
       <Note>
         AP images (often portable/supine, sicker patients) carry more findings than PA images. A model could exploit view position as a
         shortcut for “abnormal” — see the <a href="#/view-position">View position</a> page for per-finding detail.
@@ -326,6 +342,12 @@ function IppByAge({ rows }: { rows: ReturnType<typeof imagesPerPatientByAge> }) 
   const ext = d3.extent(rows, (r) => r.meanFindings) as [number, number];
   const c = d3.scaleSequential(d3.interpolateYlGnBu).domain([ext[0] - 0.1 * (ext[1] - ext[0]), ext[1]]);
   const legendW = 140;
+  // dot AREA proportional to the number of patients (sqrt scale on radius)
+  const maxP = d3.max(rows, (r) => r.patients) ?? 1;
+  const rs = d3.scaleSqrt().domain([0, maxP]).range([0, 12]);
+  const rOf = (n: number) => Math.max(1.5, rs(n));
+  const sizeKeys = [10, 200, Math.floor(maxP / 100) * 100].filter((v, i, a) => v <= maxP && a.indexOf(v) === i);
+  const drawOrder = [...rows].sort((a, b) => b.patients - a.patients); // big first, small on top
   return (
     <div ref={ref} className="chart">
       <div className="controls">
@@ -344,22 +366,36 @@ function IppByAge({ rows }: { rows: ReturnType<typeof imagesPerPatientByAge> }) 
             <text x={20 + legendW} y={24} className="small" textAnchor="middle">{ext[1].toFixed(2)}</text>
           </svg>
         </div>
+        <div className="colorbar size-key" aria-label="Dot size: number of patients">
+          <span>Patients at that age</span>
+          <svg width={sizeKeys.reduce((a, k) => a + rOf(k) * 2 + 34, 0)} height={28}>
+            {sizeKeys.map((k, i) => {
+              const cx = sizeKeys.slice(0, i).reduce((a, kk) => a + rOf(kk) * 2 + 34, 0) + rOf(k);
+              return (
+                <g key={k}>
+                  <circle cx={cx} cy={14} r={rOf(k)} fill="none" stroke="var(--ink-soft)" />
+                  <text x={cx + rOf(k) + 3} y={14} dy="0.35em" className="small">{fmt(k)}</text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
       </div>
       <svg width={width} height={H}>
         <g transform={`translate(${M.left},${M.top})`}>
           <Axis scale={y as any} orient="left" ticks={5} grid gridSize={w} />
           <Axis scale={x as any} orient="bottom" transform={`translate(0,${h})`} />
-          {rows.map((d) => (
+          {drawOrder.map((d) => (
             <circle
               key={d.age}
               className="dot"
               cx={x(d.age)}
               cy={y(d.meanImages)}
-              r={d.patients < 10 ? 3 : 5}
+              r={rOf(d.patients)}
               fill={c(d.meanFindings)}
               stroke="var(--ink-soft)"
               strokeWidth={0.6}
-              opacity={d.patients < 10 ? 0.45 : 1}
+              opacity={d.patients < 10 ? 0.45 : 0.9}
               {...tipFor(
                 <>
                   <b>Age {d.age} at first image</b>
@@ -374,6 +410,133 @@ function IppByAge({ rows }: { rows: ReturnType<typeof imagesPerPatientByAge> }) 
           ))}
           <AxisLabel x={-M.left + 14} y={h / 2} rotate>Mean # images per patient</AxisLabel>
           <AxisLabel x={w / 2} y={h + 38}>Age at first image (years)</AxisLabel>
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ finding share by images per patient (small multiples)
+type TrendMeasure = 'images' | 'patients';
+type TrendSort = 'rise' | 'az';
+
+function FindingTrends({ rows, findings }: { rows: IppGroupRow[]; findings: readonly string[] }) {
+  const [measure, setMeasure] = useState<TrendMeasure>('images');
+  const [sort, setSort] = useState<TrendSort>('rise');
+  const label = (r: IppGroupRow) => (r.lo === r.hi ? `${r.lo}` : r.hi === Infinity ? `${r.lo}+` : `${r.lo}–${r.hi}`);
+  const totals = {
+    images: d3.sum(rows, (r) => r.images),
+    patients: d3.sum(rows, (r) => r.patients),
+  };
+  const panels = findings.map((f, i) => {
+    const vals = rows.map((r) => (measure === 'images' ? r.imagesWith[i] / r.images : r.patientsWith[i] / r.patients));
+    const overall = measure === 'images' ? d3.sum(rows, (r) => r.imagesWith[i]) / totals.images : d3.sum(rows, (r) => r.patientsWith[i]) / totals.patients;
+    return { f, i, vals, overall, rise: vals[0] > 0 ? vals[vals.length - 1] / vals[0] : Infinity };
+  });
+  if (sort === 'rise') panels.sort((a, b) => b.rise - a.rise);
+  else panels.sort((a, b) => prettyFinding(a.f).localeCompare(prettyFinding(b.f)));
+  const last = rows[rows.length - 1];
+
+  return (
+    <div className="chart">
+      <div className="controls">
+        <Segmented<TrendMeasure>
+          label="Share of"
+          value={measure}
+          onChange={setMeasure}
+          options={[{ value: 'images', label: 'Images' }, { value: 'patients', label: 'Patients' }]}
+        />
+        <Segmented<TrendSort> label="Order" value={sort} onChange={setSort} options={[{ value: 'rise', label: 'Biggest rise' }, { value: 'az', label: 'A–Z' }]} />
+      </div>
+      <p className="hint trend-sizes">
+        Group sizes: {rows.map((r, k) => (
+          <span key={k}>
+            {k > 0 && ' · '}
+            <b>{label(r)}</b> {r.hi === 1 ? 'image' : 'images'}: {fmt(r.patients)} patients / {fmt(r.images)} images
+          </span>
+        ))}
+      </p>
+      <div className="trend-grid">
+        {panels.map((p) => (
+          <TrendPanel key={p.f} p={p} rows={rows} findings={findings} measure={measure} label={label} />
+        ))}
+      </div>
+      <p className="caption">
+        {measure === 'images' ? (
+          <>
+            <b>Share of images</b>: of all images from patients in the group, the % that carry the finding. Extra images do not inflate it, so a
+            rising bar means patients who are imaged more often really have that finding more often.
+          </>
+        ) : (
+          <>
+            <b>Share of patients</b>: the % of patients in the group with the finding on <i>any</i> image. This rises for almost every finding
+            partly because more images give more chances to be labelled. Compare with <b>Images</b>.
+          </>
+        )}{' '}
+        ×N in each panel = share among patients with {label(last)} images ÷ share among single-image patients. Dashed line = the finding’s
+        share over all {measure}.
+      </p>
+    </div>
+  );
+}
+
+function TrendPanel({
+  p, rows, findings, measure, label,
+}: {
+  p: { f: string; i: number; vals: number[]; overall: number; rise: number };
+  rows: IppGroupRow[];
+  findings: readonly string[];
+  measure: TrendMeasure;
+  label: (r: IppGroupRow) => string;
+}) {
+  const [ref, width] = useWidth<HTMLDivElement>(200);
+  const tipFor = useTipHandlers();
+  const m = { top: 8, right: 6, bottom: 22, left: 36 };
+  const Hh = 132;
+  const w = Math.max(60, width - m.left - m.right);
+  const h = Hh - m.top - m.bottom;
+  const x = d3.scaleBand<string>().domain(rows.map(label)).range([0, w]).padding(0.22);
+  const y = d3.scaleLinear().domain([0, Math.max(d3.max(p.vals) ?? 0, p.overall) * 1.15 || 0.01]).range([h, 0]).nice(3);
+  const color = findingColor(findings, p.f);
+  const name = prettyFinding(p.f);
+  const riseText = isFinite(p.rise) ? `×${p.rise >= 10 ? Math.round(p.rise) : p.rise.toFixed(1)}` : '—';
+  const yFmt = (d: number) => (y.domain()[1] < 0.05 ? `${(d * 100).toFixed(1)}%` : `${Math.round(d * 100)}%`);
+  return (
+    <div ref={ref} className="trend-panel" data-finding={p.f}>
+      <h4>
+        <span className="swatch" style={{ background: color }} /> {name}
+        <span className={`trend-rise ${p.rise >= 2 ? 'up' : p.rise < 1 ? 'down' : ''}`} title="share at 20+ images ÷ share at 1 image">{riseText}</span>
+      </h4>
+      <svg width={width} height={Hh}>
+        <g transform={`translate(${m.left},${m.top})`}>
+          <Axis scale={y as any} orient="left" ticks={3} grid gridSize={w} format={yFmt} />
+          {rows.map((r, g) => (
+            <rect
+              key={g}
+              className="bar"
+              x={x(label(r))}
+              y={y(p.vals[g])}
+              width={x.bandwidth()}
+              height={Math.max(0.5, h - y(p.vals[g]))}
+              fill={color}
+              {...tipFor(
+                <>
+                  <b>{name} · patients with {label(r)} image{r.hi === 1 ? '' : 's'}</b>
+                  {measure === 'images' ? (
+                    <div>{pct(p.vals[g])} of {fmt(r.images)} images ({fmt(r.imagesWith[p.i])})</div>
+                  ) : (
+                    <div>{pct(p.vals[g])} of {fmt(r.patients)} patients ({fmt(r.patientsWith[p.i])}) on ≥1 image</div>
+                  )}
+                  <div className="muted">Overall: {pct(p.overall)}</div>
+                </>,
+                `${name}, ${label(r)} images: ${pct(p.vals[g])} of ${measure}`,
+              )}
+            />
+          ))}
+          <line className="trend-overall" x1={0} x2={w} y1={y(p.overall)} y2={y(p.overall)} />
+          {rows.map((r) => (
+            <text key={label(r)} x={x(label(r))! + x.bandwidth() / 2} y={h + 14} textAnchor="middle" className="tick-text">{label(r)}</text>
+          ))}
         </g>
       </svg>
     </div>

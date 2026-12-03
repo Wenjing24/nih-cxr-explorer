@@ -186,6 +186,76 @@ export function pairwise(v: VennResult): number[][] {
   return out;
 }
 
+/**
+ * Count expected for a column if the selected findings occurred independently, each at its
+ * observed rate p_i = total_i / denominator: N·Π_{in} p_i·Π_{out}(1−p_i).
+ */
+export function expectedCount(v: VennResult, mask: number): number {
+  const N = v.denominator;
+  if (!N) return 0;
+  let e = N;
+  v.totals.forEach((t, i) => {
+    const p = t / N;
+    e *= mask & (1 << i) ? p : 1 - p;
+  });
+  return e;
+}
+
+export interface GivenRow {
+  finding: string;
+  /** units with all given findings AND this finding */
+  both: number;
+  /** units with this finding among all filtered units */
+  overall: number;
+}
+
+export interface GivenResult {
+  given: string[];
+  /** all filtered units */
+  denominator: number;
+  /** units carrying every given finding (any other findings allowed) */
+  base: number;
+  /** every finding not in `given` (all 14, not only the selected ones) */
+  rows: GivenRow[];
+}
+
+/**
+ * Conditional co-occurrence: among filtered units that carry ALL `given` findings, how many also
+ * carry each other finding. Patients: a patient carries a finding if any filtered image does.
+ */
+export function conditionalGiven(ds: Dataset, idx: ArrayLike<number>, given: string[], unit: VennUnit): GivenResult {
+  const G = given.reduce((a, f) => a | findingBit(ds, f), 0);
+  const others = ds.findings.filter((f) => !given.includes(f));
+  const bits = others.map((f) => findingBit(ds, f));
+  const both = new Array<number>(others.length).fill(0);
+  const overall = new Array<number>(others.length).fill(0);
+  let base = 0;
+  let denominator = 0;
+  const visit = (m: number) => {
+    denominator++;
+    const hit = (m & G) === G;
+    if (hit) base++;
+    for (let j = 0; j < bits.length; j++) {
+      if (m & bits[j]) {
+        overall[j]++;
+        if (hit) both[j]++;
+      }
+    }
+  };
+  if (unit === 'images') {
+    for (let j = 0; j < idx.length; j++) visit(ds.mask[idx[j]]);
+  } else {
+    const pm = new Int32Array(ds.nPatients).fill(-1);
+    for (let j = 0; j < idx.length; j++) {
+      const i = idx[j];
+      const p = ds.pid[i];
+      pm[p] = (pm[p] < 0 ? 0 : pm[p]) | ds.mask[i];
+    }
+    for (let p = 0; p < ds.nPatients; p++) if (pm[p] >= 0) visit(pm[p]);
+  }
+  return { given, denominator, base, rows: others.map((finding, j) => ({ finding, both: both[j], overall: overall[j] })) };
+}
+
 // ---------------------------------------------------------------- prevalence by age & sex
 
 export interface PrevalencePoint {
@@ -381,6 +451,57 @@ export function overview(ds: Dataset): Overview {
     patients: ds.nPatients,
     abnormalImages: abnormal,
   };
+}
+
+// ---------------------------------------------------------------- findings by imaging frequency (full dataset)
+
+/** patients grouped by how many images they have */
+export const IPP_GROUPS: [number, number][] = [[1, 1], [2, 3], [4, 9], [10, 19], [20, Infinity]];
+
+export interface IppGroupRow {
+  lo: number;
+  hi: number;
+  /** patients whose image count falls in [lo, hi] */
+  patients: number;
+  /** all images of those patients */
+  images: number;
+  /** per finding (ds.findings order): patients with the finding on >= 1 image */
+  patientsWith: number[];
+  /** per finding: images of those patients carrying the finding */
+  imagesWith: number[];
+  /** patients with any finding on >= 1 image / images with any finding */
+  patientsAny: number;
+  imagesAny: number;
+}
+
+/** How does a patient's number of images relate to their findings? Full dataset, no filters. */
+export function findingsByImageCount(ds: Dataset): IppGroupRow[] {
+  const k = ds.findings.length;
+  const cnt = new Int32Array(ds.nPatients);
+  const union = new Int32Array(ds.nPatients);
+  for (let i = 0; i < ds.n; i++) {
+    cnt[ds.pid[i]]++;
+    union[ds.pid[i]] |= ds.mask[i];
+  }
+  const groupOf = (c: number) => IPP_GROUPS.findIndex(([lo, hi]) => c >= lo && c <= hi);
+  const rows: IppGroupRow[] = IPP_GROUPS.map(([lo, hi]) => ({
+    lo, hi, patients: 0, images: 0, patientsWith: new Array(k).fill(0), imagesWith: new Array(k).fill(0), patientsAny: 0, imagesAny: 0,
+  }));
+  for (let p = 0; p < ds.nPatients; p++) {
+    if (!cnt[p]) continue;
+    const r = rows[groupOf(cnt[p])];
+    r.patients++;
+    if (union[p]) r.patientsAny++;
+    for (let f = 0; f < k; f++) if (union[p] & (1 << f)) r.patientsWith[f]++;
+  }
+  for (let i = 0; i < ds.n; i++) {
+    const r = rows[groupOf(cnt[ds.pid[i]])];
+    const m = ds.mask[i];
+    r.images++;
+    if (m) r.imagesAny++;
+    for (let f = 0; f < k; f++) if (m & (1 << f)) r.imagesWith[f]++;
+  }
+  return rows;
 }
 
 // ---------------------------------------------------------------- label complexity (full dataset)

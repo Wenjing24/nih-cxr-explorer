@@ -131,6 +131,7 @@ button { font: inherit; }
 .swatch.inline { width: 9px; height: 9px; margin-right: 2px; vertical-align: 0; }
 .colorbar { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .colorbar text { fill: var(--muted); }
+.upset-tip { position: absolute; top: 0; right: 4px; margin: 0; max-width: 45%; text-align: right; font-size: 11.5px; line-height: 1.3; color: var(--muted); pointer-events: none; }
 .chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; }
 .chip:hover { background: var(--surface-2); }
 .chip.small { padding: 1px 8px; font-size: 12px; margin: 2px 4px 2px 0; border-width: 2px; }
@@ -243,10 +244,10 @@ button.link:disabled { color: var(--muted); cursor: default; opacity: 0.6; }
 .upset-count { font-size: 10.5px; fill: var(--ink-soft); font-variant-numeric: tabular-nums; pointer-events: none; }
 .upset-col.active .upset-count { fill: var(--ink); font-weight: 700; }
 .upset-dot { fill: var(--muted-bar); opacity: 0.45; }
-.upset-dot.on { fill: var(--ink); opacity: 1; }
-.upset-col.active .upset-dot.on { fill: var(--accent); }
-.upset-link { stroke: var(--ink); stroke-width: 2.5; }
-.upset-col.active .upset-link { stroke: var(--accent); }
+.upset-dot.on { opacity: 1; stroke: var(--surface); stroke-width: 1.5; paint-order: stroke; }
+.upset-col.active .upset-dot.on { stroke: var(--ink); stroke-width: 1.5; }
+.upset-link { stroke: var(--ink-soft); stroke-width: 2.5; }
+.upset-col.active .upset-link { stroke: var(--ink); }
 .upset-set { cursor: pointer; outline: none; }
 .upset-set:focus-visible .upset-hit { stroke: var(--accent); stroke-width: 2; }
 .upset-name { font-size: 12.5px; }
@@ -254,7 +255,10 @@ button.link:disabled { color: var(--muted); cursor: default; opacity: 0.6; }
 .upset-setbar { opacity: 0.85; }
 .upset-setcount { font-size: 10.5px; fill: var(--muted); font-variant-numeric: tabular-nums; }
 .upset-caption { margin-top: 4px; }
-.upset-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; margin-top: 14px; align-items: start; }
+.upset-exp { stroke: var(--ink); stroke-width: 2; paint-order: stroke; pointer-events: none; filter: drop-shadow(0 0 1.2px var(--surface)) drop-shadow(0 0 1.2px var(--surface)); }
+.exp-key { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--ink); vertical-align: middle; margin-right: 2px; box-shadow: 0 0 0 1px var(--surface); }
+.cond-box { margin-top: 14px; }
+.warn { margin: 6px 0; padding: 6px 10px; border-radius: 6px; background: var(--note); border: 1px solid var(--note-line); font-size: 13px; }
 .small-only { display: none; }
 .detail-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--surface); }
 .detail-box.muted-box { background: var(--surface-2); border-style: dashed; }
@@ -264,17 +268,35 @@ button.link:disabled { color: var(--muted); cursor: default; opacity: 0.6; }
 .big-number span { font-size: 14px; font-weight: 500; color: var(--muted); }
 .detail-list { margin: 0 0 8px; padding-left: 18px; font-size: 13px; color: var(--ink-soft); }
 .cond-bars { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 5px; }
-.cond-bars li { display: grid; grid-template-columns: 120px minmax(40px, 1fr) 104px; gap: 8px; align-items: center; font-size: 13px; }
+.cond-bars { max-width: 760px; }
+.cond-bars li { display: grid; grid-template-columns: 140px minmax(40px, 1fr) 104px 44px; gap: 8px; align-items: center; font-size: 13px; }
 .cond-name { text-align: left; color: var(--ink) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cond-name:hover { text-decoration: underline; }
-.cond-track { height: 10px; background: var(--surface-2); border-radius: 5px; overflow: hidden; }
+.cond-name.unselected { font-style: italic; color: var(--ink-soft) !important; }
+.cond-name.unselected:hover { text-decoration: none; }
+.cond-track { position: relative; height: 10px; background: var(--surface-2); border-radius: 5px; }
+.cond-tick { position: absolute; top: -3px; width: 2px; height: 16px; margin-left: -1px; background: var(--ink); box-shadow: 0 0 0 1px var(--surface); }
+.cond-tick-key { display: inline-block; width: 2px; height: 12px; background: var(--ink); vertical-align: middle; margin: 0 2px; }
+.cond-lift { font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); font-size: 12.5px; }
+.cond-lift.up { color: var(--ink); font-weight: 700; }
 .cond-fill { display: block; height: 100%; border-radius: 5px; }
-.cond-val { font-variant-numeric: tabular-nums; text-align: right; }
+.cond-val { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+/* ---------------------------------------------------------- images per patient vs findings */
+.section-title { margin: 22px 0 10px; font-size: 17px; }
+.section-title ~ .card { margin-bottom: 16px; }
+.trend-sizes { font-size: 12.5px; }
+.trend-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px 18px; }
+.trend-panel { min-width: 0; }
+.trend-panel h4 { display: flex; align-items: center; gap: 6px; margin: 2px 0 2px; font-size: 13.5px; }
+.trend-rise { margin-left: auto; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.trend-rise.up { color: var(--ink); font-weight: 700; }
+.trend-overall { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 4 3; opacity: 0.7; pointer-events: none; }
+.trend-panel .tick-text { font-size: 10.5px; fill: var(--muted); }
 
 /* ---------------------------------------------------------- responsive */
 @media (max-width: 1180px) {
   .multiples.n3, .multiples.n5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .upset-details { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 980px) {
   .page.with-filters { grid-template-columns: minmax(0, 1fr); }
@@ -297,7 +319,8 @@ button.link:disabled { color: var(--muted); cursor: default; opacity: 0.6; }
   .card { padding: 14px 12px 12px; }
   .kpi-v { font-size: 21px; }
   .small-only { display: block; }
-  .cond-bars li { grid-template-columns: 96px minmax(30px, 1fr) 92px; font-size: 12.5px; }
+  .upset-tip { position: static; max-width: none; margin: 0 0 2px; }
+  .cond-bars li { grid-template-columns: 84px minmax(30px, 1fr) auto 32px; gap: 6px; font-size: 11.5px; }
 }
 
 /* ---------------------------------------------------------- magnifier (complexity line chart) */

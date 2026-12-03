@@ -1,5 +1,5 @@
-// Filter state. Each task page (co-occurrence, demographics, images per patient) keeps its OWN
-// independent copy; the active page's copy is mirrored in the URL.
+// Filter state. Only the co-occurrence page has filters; they are mirrored in the URL.
+// (Kept per-page so another filtered page could be added without sharing state.)
 
 export type SexFilter = 'all' | 'M' | 'F';
 export type ViewFilter = 'all' | 'PA' | 'AP';
@@ -29,12 +29,10 @@ export const DEFAULT_FILTERS: Filters = {
 /** five most frequent findings: a readable starting point for the UpSet plot */
 export const TOP5 = ['Infiltration', 'Effusion', 'Atelectasis', 'Nodule', 'Mass'];
 
-export type FilterPage = 'cooccurrence' | 'demographics' | 'images-per-patient';
-export const FILTER_PAGES: FilterPage[] = ['cooccurrence', 'demographics', 'images-per-patient'];
+export type FilterPage = 'cooccurrence';
+export const FILTER_PAGES: FilterPage[] = ['cooccurrence'];
 export const PAGE_DEFAULTS: Record<FilterPage, Filters> = {
   cooccurrence: { ...DEFAULT_FILTERS, findings: TOP5 },
-  demographics: DEFAULT_FILTERS,
-  'images-per-patient': DEFAULT_FILTERS,
 };
 
 export const CLEARED_FILTERS: Filters = { ...DEFAULT_FILTERS, findings: [] };

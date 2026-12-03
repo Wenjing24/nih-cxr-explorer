@@ -5,13 +5,13 @@ An interactive web prototype for exploring the **NIH ChestX-ray14** metadata (`D
 | # | Page | What it shows | Unit |
 |---|------|---------------|------|
 | 1 | Overview | Patients by recorded gender, patients by age, patients by number of images (linear scale), images by view position, how often each finding occurs | patients / images (labelled on each chart) |
-| 2 | Variables vs. complexity | Number of findings per image by view (PA = solid line with circles, AP = dashed line with triangles), age × complexity (100% stacked), mean findings by age, images per patient by age (colour = mean findings) | images / patients |
-| 3 | Finding co-occurrence | Interactive **UpSet plot** for 1–14 findings: exact-combination bars, per-finding totals, pinnable combination details, and a “given finding X” conditional bar chart | images **or** patients (toggle) |
-| 4 | Findings by age & gender | Prevalence (or count) by 5- or 10-year age bin, male (solid) vs female (dashed), one panel per finding | % / # of images **or** patients |
-| 5 | Images per patient | Histogram of images per patient for patients with each finding, with an all-patient reference | patients |
-| 6 | View position (AP/PA) | 100% stacked AP/PA bars for all 14 findings + No Finding, with [n] image counts and the overall AP share; full dataset, no filters | % of images |
+| 2 | Variables vs. complexity | Number of findings per image by view (PA = solid line with circles, AP = dashed line with triangles), age × complexity (100% stacked), mean findings by age, images per patient by age (colour = mean findings), and, for “how does the number of images relate to findings?”: **14 small multiples** showing each finding’s share by image-count group (1 / 2–3 / 4–9 / 10–19 / 20+; share of images or patients; sorted by rise) | images / patients |
+| 3 | Finding co-occurrence | Interactive **UpSet plot** for 1–14 findings: exact-combination columns with dots coloured by finding, a tick for the count expected if findings were independent, per-finding totals, and a conditional bar chart (“given Infiltration and Atelectasis, % with each other finding”, with overall-rate ticks and ×lift) driven by a clicked column or finding | images **or** patients (toggle) |
+| 4 | View position (AP/PA) | 100% stacked AP/PA bars for all 14 findings + No Finding, with [n] image counts and the overall AP share; full dataset, no filters | % of images |
 
-Pages 3, 4 and 5 each have their **own independent filters** (any of the 14 findings, recorded gender, view position, age range). Changing a filter on one page never affects another, and each page remembers its settings while you switch pages. The active page’s filters are written to the URL, so a reload or a shared link restores them. Page 6 has no filters.
+Page 3 has **filters** (any of the 14 findings, recorded gender, view position, age range). They are remembered while you switch pages and written to the URL, so a reload or a shared link restores them. The other pages show the full dataset.
+
+After user testing, the earlier “Findings by age & gender” and “Images per patient” pages were removed. The task “How does the number of images for a patient relate to their findings?” is now answered by the last chart on page 2.
 
 Colour: AP images come from sicker (often supine/portable, inpatient) patients, so AP is drawn in a warm red-orange and PA in a calm slate blue. The pair is colour-blind safe, and line charts also use different marker shapes.
 
@@ -38,9 +38,9 @@ npm run build             # static site in dist/
 ## Tests
 
 ```bash
-npm test                  # 49 unit tests: TypeScript aggregations (incl. all 800 UpSet combinations) vs. independent pandas results
+npm test                  # 59 unit tests: TypeScript aggregations (incl. all 800 UpSet combinations, expected counts, conditional panel, findings by images per patient) vs. independent pandas results
 npx playwright install chromium
-npm run build && npm run e2e   # 61 browser checks on desktop + phone widths, screenshots in tests/screenshots/
+npm run build && npm run e2e   # 60 browser checks on desktop + phone widths, screenshots in tests/screenshots/
 ```
 
 ## Deploying to GitHub Pages

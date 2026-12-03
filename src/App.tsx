@@ -5,16 +5,12 @@ import { TooltipProvider } from './components/chart';
 import { OverviewPage } from './pages/Overview';
 import { ComplexityPage } from './pages/Complexity';
 import { CooccurrencePage } from './pages/Cooccurrence';
-import { DemographicsPage } from './pages/Demographics';
-import { ImagesPerPatientPage } from './pages/ImagesPerPatient';
 import { ViewPositionPage } from './pages/ViewPosition';
 
 export const ROUTES = [
   { id: 'overview', label: 'Overview', task: false },
   { id: 'complexity', label: 'Variables vs. complexity', task: false },
   { id: 'cooccurrence', label: 'Finding co-occurrence', task: true },
-  { id: 'demographics', label: 'Findings by age & gender', task: true },
-  { id: 'images-per-patient', label: 'Images per patient', task: true },
   { id: 'view-position', label: 'View position (AP/PA)', task: false },
 ] as const;
 export type RouteId = (typeof ROUTES)[number]['id'];
@@ -101,8 +97,6 @@ export default function App({ dataUrl = 'data/images.json', preloaded }: { dataU
       case 'overview': return <OverviewPage ds={ds} />;
       case 'complexity': return <ComplexityPage ds={ds} />;
       case 'cooccurrence': return <CooccurrencePage {...props} />;
-      case 'demographics': return <DemographicsPage {...props} />;
-      case 'images-per-patient': return <ImagesPerPatientPage {...props} />;
       case 'view-position': return <ViewPositionPage ds={ds} />;
     }
   }, [ds, allFilters, route, setFilters]);

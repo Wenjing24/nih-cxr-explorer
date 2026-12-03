@@ -140,6 +140,43 @@ def pair_counts(d: pd.DataFrame, sel: list[str]) -> dict:
     return {a: {b: int(co.loc[a, b]) for b in sel} for a in sel}
 
 
+def conditional_given(d: pd.DataFrame, given: list[str], unit: str) -> dict:
+    """Among units carrying ALL given findings (others allowed), count each other finding."""
+    if unit == "patients":
+        d = d.groupby("patient")[FINDINGS].any()
+    base = d[np.logical_and.reduce([d[f] for f in given])]
+    others = [f for f in FINDINGS if f not in given]
+    return {
+        "denominator": int(len(d)),
+        "base": int(len(base)),
+        "both": {f: int(base[f].sum()) for f in others},
+        "overall": {f: int(d[f].sum()) for f in others},
+    }
+
+
+IPP_GROUPS = [(1, 1), (2, 3), (4, 9), (10, 19), (20, 10**9)]
+
+
+def findings_by_image_count(d: pd.DataFrame) -> list:
+    """Per image-count group: patients, images, and how many patients / images carry each finding."""
+    n_img = d.groupby("patient")["image"].transform("size")
+    per_patient = d.groupby("patient").agg(n=("image", "size"), **{f: (f, "any") for f in FINDINGS})
+    per_patient["any"] = per_patient[FINDINGS].any(axis=1)
+    out = []
+    for lo, hi in IPP_GROUPS:
+        pp = per_patient[per_patient["n"].between(lo, hi)]
+        im = d[n_img.between(lo, hi)]
+        out.append({
+            "patients": int(len(pp)),
+            "images": int(len(im)),
+            "patientsWith": {f: int(pp[f].sum()) for f in FINDINGS},
+            "imagesWith": {f: int(im[f].sum()) for f in FINDINGS},
+            "patientsAny": int(pp["any"].sum()),
+            "imagesAny": int((im["n_findings"] > 0).sum()),
+        })
+    return out
+
+
 def ipp_hist(d: pd.DataFrame, finding: str | None) -> list[int]:
     per_patient = d.groupby("patient").agg(n=("image", "size"), **({"has": (finding, "any")} if finding else {}))
     if finding:
@@ -178,6 +215,11 @@ def build_reference(df: pd.DataFrame) -> dict:
         "images": exact_combos(df, FINDINGS, "images"),
         "patients": exact_combos(df, FINDINGS, "patients"),
         "pairsImages": pair_counts(df, FINDINGS),
+    }
+    ref["findingsByImageCount"] = findings_by_image_count(df)
+    ref["conditional"] = {
+        "+".join(g): {u: conditional_given(df, g, u) for u in ["images", "patients"]}
+        for g in [["Infiltration", "Atelectasis"], ["Effusion", "Infiltration", "Atelectasis"], ["Hernia"]]
     }
 
     # Prevalence of Effusion by 10-year age bin and sex (images)

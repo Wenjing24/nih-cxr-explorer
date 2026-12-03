@@ -7,7 +7,7 @@ import { toDataset, type RawDataset, popcount } from '../src/lib/data';
 import {
   allImages, countPatients, filterImages, findingBit, findingCounts, imagesPerPatient,
   imagesPerPatientCounts, overview, prevalenceByAgeSex, vennCounts, complexityByView, combinations, pairwise,
-  complexityByAge, anyFindingMask,
+  complexityByAge, anyFindingMask, expectedCount, conditionalGiven, findingsByImageCount,
 } from '../src/lib/compute';
 import { DEFAULT_FILTERS, filtersFromQuery, filtersToQuery, toggleFinding, CLEARED_FILTERS, MAX_FINDINGS, PAGE_DEFAULTS } from '../src/lib/filters';
 
@@ -218,7 +218,6 @@ describe('shared filters', () => {
   });
   it('each page parses the URL against its own defaults', () => {
     expect(filtersFromQuery('sex=F', ds.findings, PAGE_DEFAULTS.cooccurrence).findings).toEqual(PAGE_DEFAULTS.cooccurrence.findings);
-    expect(filtersFromQuery('sex=F', ds.findings, PAGE_DEFAULTS.demographics).findings).toEqual(['Atelectasis', 'Consolidation']);
   });
 });
 
@@ -251,3 +250,68 @@ describe('UpSet: exact combinations of all 14 findings (vs pandas value_counts)'
     sel.forEach((_, i) => expect(c.filter((x) => x.mask & (1 << i)).reduce((a, x) => a + x.count, 0)).toBe(v.totals[i]));
   });
 });
+
+describe('UpSet expected counts and conditional panel (vs pandas)', () => {
+  const U = ref.upset14;
+  const sel = U.selection as string[];
+  const v = vennCounts(ds, all, sel, 'images');
+  const pairs = pairwise(v);
+  it('expected counts under independence', () => {
+    const N = v.denominator;
+    const p = v.totals.map((t) => t / N);
+    const i = sel.indexOf('Infiltration');
+    const j = sel.indexOf('Effusion');
+    const exact = p.reduce((acc, q, k) => acc * (k === i || k === j ? q : 1 - q), N);
+    expect(expectedCount(v, (1 << i) | (1 << j))).toBeCloseTo(exact, 6);
+    // expectations over all 2^14 regions (incl. none) sum to N
+    let tot = 0;
+    for (let mm = 0; mm < 1 << sel.length; mm++) tot += expectedCount(v, mm);
+    expect(tot).toBeCloseTo(N, 6);
+  });
+  for (const [key, byUnit] of Object.entries(ref.conditional as Record<string, Record<string, any>>)) {
+    for (const unit of ['images', 'patients'] as const) {
+      it(`given ${key} (${unit}) matches pandas`, () => {
+        const given = key.split('+');
+        const r = conditionalGiven(ds, all, given, unit);
+        const R = byUnit[unit];
+        expect(r.denominator).toBe(R.denominator);
+        expect(r.base).toBe(R.base);
+        expect(r.rows.length).toBe(14 - given.length);
+        for (const row of r.rows) {
+          expect(row.both).toBe(R.both[row.finding]);
+          expect(row.overall).toBe(R.overall[row.finding]);
+        }
+        if (unit === 'images' && given.length === 2) expect(pairs[sel.indexOf(given[0])][sel.indexOf(given[1])]).toBe(R.base);
+      });
+    }
+  }
+  it('conditional respects filters and handles an empty base', () => {
+    const idx = filterImages(ds, { ...nf, sex: 'F', view: 'PA', ageMin: 100, ageMax: 100 });
+    const r = conditionalGiven(ds, idx, ['Hernia', 'Edema'], 'images');
+    expect(r.base).toBeLessThanOrEqual(r.denominator);
+    expect(r.rows.every((x) => x.both <= x.overall && x.both <= r.base)).toBe(true);
+  });
+});
+
+describe('findings by number of images per patient (vs pandas)', () => {
+  const rows = findingsByImageCount(ds);
+  const R = ref.findingsByImageCount as any[];
+  it('every group matches pandas', () => {
+    expect(rows.length).toBe(R.length);
+    rows.forEach((r, g) => {
+      expect(r.patients).toBe(R[g].patients);
+      expect(r.images).toBe(R[g].images);
+      expect(r.patientsAny).toBe(R[g].patientsAny);
+      expect(r.imagesAny).toBe(R[g].imagesAny);
+      ds.findings.forEach((f, i) => {
+        expect(r.patientsWith[i]).toBe(R[g].patientsWith[f]);
+        expect(r.imagesWith[i]).toBe(R[g].imagesWith[f]);
+      });
+    });
+  });
+  it('groups cover all patients and images', () => {
+    expect(rows.reduce((a, r) => a + r.patients, 0)).toBe(30805);
+    expect(rows.reduce((a, r) => a + r.images, 0)).toBe(112120);
+  });
+});
+

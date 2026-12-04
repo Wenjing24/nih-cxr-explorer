@@ -134,7 +134,7 @@ export function CooccurrencePage({ ds, filters, setFilters }: PageProps) {
           </div>
         </div>
         <Card
-          title="Exact combinations of the selected findings (UpSet plot)"
+          title="Exact combinations of the selected findings"
           subtitle={
             <>
               Unit: <b>{unitWord}</b>
